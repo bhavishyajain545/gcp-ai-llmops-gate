@@ -1,0 +1,22 @@
+name: release
+# A merge to main that changes the release starts a canary: the gate refuses any release without a passing offline eval
+# for its exact content, sends 25% of voice turns to it, speaks probe questions into both lanes, then promotes or rolls back.
+on:
+  push:
+    branches: [main]
+    paths: ["releases/**"]
+  workflow_dispatch:
+concurrency: release
+env:
+  DOMAIN: jainosoft.com
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: canary, then promote or roll back
+        env:
+          LLMOPS_CI_SECRET: ${{ secrets.LLMOPS_CI_SECRET }}
+        run: python ci/gate_client.py rollout
+      - if: always()
+        run: '[ -f gate-report.md ] && cat gate-report.md >> "$GITHUB_STEP_SUMMARY" || true'

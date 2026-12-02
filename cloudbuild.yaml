@@ -1,0 +1,15 @@
+substitutions:
+  _TAG: v1
+  _REGION: us-central1
+  _REPO: apps
+steps:
+- id: gate
+  name: gcr.io/cloud-builders/docker
+  args: ['build', '-t', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/llmops-gate:${_TAG}', '-f', 'gate/Dockerfile', '.']
+images:
+- '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/llmops-gate:${_TAG}'
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/sa-build@${PROJECT_ID}.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+timeout: 1200s

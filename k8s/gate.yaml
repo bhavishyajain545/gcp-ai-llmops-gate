@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: llmops
+  labels: {app.kubernetes.io/part-of: ai-platform, project: llmops-gate}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: gate, namespace: llmops}
+---
+# The gate may change exactly one thing in production: the voice agent's release ConfigMap. It may also start the probe
+# Jobs that sample each lane, and read the voice Deployment (to run the probe with the same image). Nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: llmops-gate, namespace: voice}
+rules:
+- {apiGroups: [""], resources: [configmaps], resourceNames: [voice-release], verbs: [get, update, patch]}
+- {apiGroups: [""], resources: [configmaps], verbs: [create]}
+- {apiGroups: [batch], resources: [jobs], verbs: [create, get, list]}
+- {apiGroups: [apps], resources: [deployments], resourceNames: [voice], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: llmops-gate, namespace: voice}
+subjects: [{kind: ServiceAccount, name: gate, namespace: llmops}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: llmops-gate}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gate, namespace: llmops}
+spec:
+  selector: {app: gate}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+# One replica: eval runs and the canary controller are tasks in this process (one rollout at a time).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gate, namespace: llmops}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: gate}}
+  template:
+    metadata:
+      labels: {app: gate}
+    spec:
+      serviceAccountName: gate
+      securityContext: {runAsUser: 1000, runAsNonRoot: true}
+      containers:
+      - name: gate
+        image: ${REGISTRY}/llmops-gate:${IMAGE_TAG}
+        env:
+        - {name: ISSUER, value: "https://auth.${DOMAIN}/realms/mcp"}
+        - {name: ISSUER_INTERNAL, value: "http://keycloak.mcp.svc.cluster.local:8080/realms/mcp"}
+        - {name: CLIENT_ID, value: llmops-gate}
+        - {name: PUBLIC_URL, value: "https://gate.${DOMAIN}"}
+        - {name: EGRESS_URL, value: "http://llm-gateway.llm.svc.cluster.local:4100/v1"}
+        - {name: VOICE_URL, value: "http://voice.voice.svc.cluster.local:8080"}
+        - {name: EVAL_REPEATS, value: "2"}
+        envFrom: [{secretRef: {name: gate-secrets}}]
+        ports: [{containerPort: 8080}]
+        resources: {requests: {cpu: 250m, memory: 256Mi}, limits: {memory: 512Mi}}
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 10}

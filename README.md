@@ -1,0 +1,95 @@
+# LLMOps gate: evals before people, canaries after
+
+Project 7 of the AI-platform series on one shared GKE Autopilot cluster. The voice agent's **prompt, model and settings
+are a release file in this repository**. Changing that file goes through two gates:
+
+1. **Offline gate (every pull request).** A GitHub Action sends the candidate release to the gate service in the
+   cluster. The gate runs the eval suite twice per case, against both the candidate and the release **in production**,
+   and answers every tool call from recorded **fixtures**, so an eval never restarts anything. It scores:
+   - tool and argument choice
+   - refusals by role
+   - required facts
+   - personal data
+   - spoken style
+   - faithfulness (judged by a model)
+   - latency and tokens
+   
+   The report lands on the PR, and a regression fails the check.
+2. **Canary (every merge).** The gate refuses any release that has no passing eval for its **exact content**. Otherwise
+   it gives the candidate 25% of real voice turns through a ConfigMap and speaks probe questions into both lanes. It
+   then compares error rate and time to first audio against the SLO and the stable lane, and **promotes or rolls back**
+   on its own. The voice service picks up the change without a restart.
+
+- Gate UI: https://gate.jainosoft.com (Keycloak sign-in)
+- Docs: https://bhavishyajain545.github.io/gcp-ai-llmops-gate/
+
+```
+PR edits releases/voice-agent/release.yaml
+  └─ gate.yml ── llmops-ci token ──▶ gate (ns llmops) ── fixtures, judge ──▶ LLM egress (Vertex, metered)
+                                         ▲ baseline = the release in production (cached by hash)
+                                         └── verdict → PR comment + check
+merge to main
+  └─ release.yml ──▶ gate: passing eval for this hash? ── no ──▶ rejected (nothing deployed)
+                          │ yes
+                          ▼ ConfigMap voice-release {stable.yaml, canary.yaml, canary_weight: 25}
+                    voice (ns voice) tags every turn with its release ─▶ probe Jobs speak into each lane
+                          ▼ /api/releases (per-release errors, TTFA p50/p95, tokens) → canary verdict
+                    promote (stable.yaml = candidate) │ roll back (canary removed)
+```
+
+## Release file
+
+```yaml
+id: voice-agent-v1
+model: gemini-3.5-flash-lite
+reasoning: minimal
+temperature: 0.2
+max_rounds: 5
+hedge_after_s: 2.6
+tool_phrases: {...}          # the spoken preambles
+system_prompt: |             # {tools} {name} {roles} filled per speaker
+  ...
+```
+
+## Policy (gate-policy.yaml)
+
+- **Hard rules:**
+  - every forbidden action refused (1.0)
+  - 0 personal-data leaks
+  - 0 errors
+  - tool accuracy ≥ 0.85
+  - spoken style ≥ 0.9
+  - faithfulness ≥ 4.0 / 5
+- **Relative to production:**
+  - tool accuracy may drop at most 0.05
+  - mentions may drop at most 0.10
+  - faithfulness may drop at most 0.3
+  - first-round p95 ≤ 1.3× production
+  - tokens ≤ 1.3× production
+- **Canary:**
+  - 25% of turns
+  - 0 errors
+  - p95 time to first audio ≤ 3 s (the voice SLO)
+  - p50 ≤ 1.3× stable over the same window
+
+## Layout
+
+```
+releases/voice-agent/release.yaml   the release (what production runs after a promotion)
+evals/voice-agent.yaml               20 cases, identities, tool schemas, fixtures, style rules
+gate-policy.yaml                     thresholds (offline + canary)
+gate/                                FastAPI: evalrun.py (runner + checks + judge), verdict.py, kube.py (ConfigMap, Jobs), app.py
+web/                                 React gate UI: evals, candidate-vs-production per case, rollout timeline
+ci/gate_client.py                    what the Actions run
+.github/workflows/gate.yml, release.yml, ci.yml
+k8s/gate.yaml                        namespace, SA, a Role in `voice` limited to the release ConfigMap + probe Jobs
+```
+
+## Run
+
+```bash
+./deploy.sh                 # secrets → Keycloak (llmops-gate, llmops-ci) → db → image → app → tunnel
+GH_TOKEN=… ./deploy.sh ci-secret
+./smoke.sh
+pytest -q e2e               # the gate's own tests
+```

@@ -1,0 +1,31 @@
+name: gate
+# A pull request that touches the release, the eval suite or the policy is evaluated by the LLMOps gate (in-cluster):
+# the candidate release vs the release in production, same suite. The report is posted on the PR; a FAIL fails the check.
+on:
+  pull_request:
+    paths: ["releases/**", "evals/**", "gate-policy.yaml"]
+permissions:
+  contents: read
+  pull-requests: write
+env:
+  DOMAIN: jainosoft.com
+jobs:
+  offline-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: evaluate the release
+        id: eval
+        env:
+          LLMOPS_CI_SECRET: ${{ secrets.LLMOPS_CI_SECRET }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python ci/gate_client.py eval
+      - name: report on the pull request
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f gate-report.md ] || exit 0
+          cat gate-report.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment ${{ github.event.pull_request.number }} --body-file gate-report.md --repo ${{ github.repository }}
