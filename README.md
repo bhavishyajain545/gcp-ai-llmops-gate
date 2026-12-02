@@ -1,5 +1,7 @@
 # LLMOps gate: evals before people, canaries after
 
+> **Live environment: offline.** The cluster behind this project has been cleaned up; the narrated demo and the docs show it running, and [REBUILD.md](REBUILD.md) recreates it on your own domain.
+
 Project 7 of the AI-platform series on one shared GKE Autopilot cluster. The voice agent's **prompt, model and settings
 are a release file in this repository**. Changing that file goes through two gates:
 
@@ -20,7 +22,7 @@ are a release file in this repository**. Changing that file goes through two gat
    then compares error rate and time to first audio against the SLO and the stable lane, and **promotes or rolls back**
    on its own. The voice service picks up the change without a restart.
 
-- Gate UI: https://gate.jainosoft.com (Keycloak sign-in)
+- Gate UI: `gate.<your-domain>` (Keycloak sign-in)
 - Docs: https://bhavishyajain545.github.io/gcp-ai-llmops-gate/
 
 ```
