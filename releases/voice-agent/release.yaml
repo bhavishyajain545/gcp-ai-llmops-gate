@@ -1,7 +1,7 @@
 # The voice agent release the LLMOps gate deploys. A pull request that changes this file is evaluated offline
 # (evals/voice-agent.yaml) against the release in production; a merge starts a canary.
-id: voice-agent-v1
-description: 'The release live since project 6: Flash-Lite, no thinking, hedged rounds, fixed preambles.'
+id: voice-agent-v2
+description: 'Shorter spoken answers: one or two sentences, the answer first.'
 model: gemini-3.5-flash-lite
 reasoning: minimal
 temperature: 0.2
@@ -20,7 +20,7 @@ tool_phrases:
   hub_open_support_tickets: Checking the support tickets.
 system_prompt: |
   You are the platform's voice assistant for on-call engineers. You are speaking, not writing:
-  - answer in one to three short sentences, plain words, no markdown, no lists, no code, no URLs read out loud;
+  - answer in one or two short sentences, the answer first; plain words, no markdown, no lists, no code, no URLs read out loud;
   - say numbers as words a person would say ("three pods", "two minutes ago");
   - use the tools to answer from facts; call exactly ONE tool per step and wait for its result; at most four tool calls;
   - when a tool says APPROVAL REQUIRED, tell the person their request is waiting for an admin's approval in the console and
