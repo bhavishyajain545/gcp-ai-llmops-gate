@@ -124,8 +124,8 @@ function VerdictTable({ v }: { v: Verdict }) {
       <thead><tr className="text-left text-[11.5px] uppercase tracking-wider text-mut"><th className="py-1">metric</th><th>candidate</th><th>baseline (prod)</th><th>rule</th><th></th></tr></thead>
       <tbody>
         {v.rows.map((r) => (
-          <tr key={r.metric} className={clsx("border-t border-line", !r.pass && "bg-bad/10")}>
-            <td className="py-1.5 pr-2 font-mono text-[12.5px]">{r.metric}{r.kind === "hard" && <span className="ml-1 text-[10.5px] text-mut">hard</span>}</td>
+          <tr key={`${r.metric}-${r.kind ?? ""}`} className={clsx("border-t border-line", !r.pass && "bg-bad/10")}>
+            <td className="py-1.5 pr-2 font-mono text-[12.5px]">{r.metric}{r.kind && <span className="ml-1 text-[10.5px] text-mut">{r.kind === "hard" ? "hard" : "vs prod"}</span>}</td>
             <td className={clsx("pr-2 font-semibold", r.pass ? "text-fg" : "text-bad")}>{fmt(r.candidate)}</td>
             <td className="pr-2 text-soft">{fmt(r.baseline)}</td><td className="pr-2 text-[12.5px] text-mut">{r.rule}</td>
             <td>{r.pass ? <Check className="h-4 w-4 text-ok" /> : <X className="h-4 w-4 text-bad" />}</td>

@@ -41,6 +41,7 @@ def read(p: str) -> str:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     mode = sys.argv[1]
     tok = token()
     payload = {"release_yaml": read("releases/voice-agent/release.yaml"), "policy_yaml": read("gate-policy.yaml"), "sha": os.environ.get("GITHUB_SHA")}
@@ -51,7 +52,7 @@ def main() -> int:
         print("eval", r["id"], r["url"], flush=True)
         for _ in range(240):
             time.sleep(10)
-            e = http("GET", f"{GATE}/api/evals/{r['id']}", token=tok if time.time() else tok)
+            e = http("GET", f"{GATE}/api/evals/{r['id']}", token=tok)
             print(" ", e["status"], e.get("progress") or "", flush=True)
             if e["status"] in ("done", "error"):
                 break
@@ -63,8 +64,6 @@ def main() -> int:
     print("rollout", r["id"], r["status"], r["url"], flush=True)
     for _ in range(120):
         ro = http("GET", f"{GATE}/api/rollouts/{r['id']}", token=tok)
-        for ev in ro.get("events") or []:
-            pass
         if ro["status"] in ("promoted", "rolled_back", "rejected", "error", "noop"):
             break
         time.sleep(10)
