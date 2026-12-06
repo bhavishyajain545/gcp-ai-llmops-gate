@@ -300,6 +300,11 @@ async def run_rollout(rid: int, rel: dict, policy: dict) -> None:
             else:
                 raise RuntimeError("the voice service never picked up the canary")
             await ev("live", "voice service is serving the canary")
+            settle = int(c.get("settle_s") or 0)
+            if settle:  # e.g. the model endpoint is still busy with the eval run that just gated this release
+                await ev("settle", f"waiting {settle} s before the probes, so the window does not start under the eval's load")
+                await asyncio.sleep(settle)
+                since = (await voice_releases())["max_id"]
             qs = ["How many pods are running in demo apps?", "Which deployments are in the refunds namespace?"]
             n = c["probe_turns_per_lane"]
             jobs = []

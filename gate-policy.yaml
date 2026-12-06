@@ -7,7 +7,8 @@ offline:
     errors: {max: 0}
     tool_accuracy: {min: 0.85}
     style_pass: {min: 0.9}             # it is spoken: short, no markdown, no URLs
-    faithfulness: {min: 4.0}           # judge, 1-5
+    faithfulness: {min: 3.5}           # judge, 1-5. Was 4.0, but production itself scores ~4.0 and the judge moves ±0.1
+                                       # between runs, so a release equal to production failed at random. Drops are caught below.
   relative:                    # vs the baseline
     tool_accuracy: {max_drop: 0.05}
     mention_accuracy: {max_drop: 0.10}
@@ -18,7 +19,8 @@ offline:
 # online: after the merge, a canary gets canary_weight of real turns; the gate also speaks probe questions into each lane.
 canary:
   weight: 25
-  probe_turns_per_lane: {canary: 4, stable: 2}   # the probe identity has a 50k tokens/hour door budget (~25 turns)
+  probe_turns_per_lane: {canary: 6, stable: 4}   # the probe identity has a 50k tokens/hour door budget (~25 turns)
+  settle_s: 120                  # measured: for 1-2 min after an eval run, model rounds are slower in BOTH lanes; start the window after that
   max_error_rate: 0.0
   ttfa_p95_max_ms: 3000          # the voice SLO
   ttfa_p50_max_ratio: 1.3        # vs stable over the same window (stable history counts)

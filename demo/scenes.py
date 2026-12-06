@@ -54,8 +54,8 @@ NARRATION = {
     ),
     "canary": (
         "The merge starts the release workflow. The gate verifies there is a passing evaluation for this exact release, writes the "
-        "canary into the voice service's release config map at twenty five percent, waits until the service serves it, and starts "
-        "probe jobs that speak questions into each lane. Then it compares errors and time to first audio against the voice SLO and "
+        "canary into the voice service's release config map at twenty five percent, waits until the service serves it, lets the "
+        "model endpoint settle after the evaluation, and starts probe jobs that speak questions into each lane. Then it compares errors and time to first audio against the voice SLO and "
         "the stable lane, and promotes."
     ),
     "reject": (
@@ -228,6 +228,8 @@ async def main() -> None:
         except Exception:
             pass
         await asyncio.sleep(4)
+        if "PASS" not in pr2["body"].split("\n", 1)[0]:
+            sys.exit("  ! PR 2 did not pass the gate: not merging (stop the take)")
         await gh.get_by_role("button", name=re.compile("Merge pull request")).first.click()
         await asyncio.sleep(1.2)
         await gh.get_by_role("button", name=re.compile("Confirm merge")).first.click()

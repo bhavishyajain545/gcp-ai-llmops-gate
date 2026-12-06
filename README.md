@@ -61,7 +61,7 @@ system_prompt: |             # {tools} {name} {roles} filled per speaker
   - 0 errors
   - tool accuracy ≥ 0.85
   - spoken style ≥ 0.9
-  - faithfulness ≥ 4.0 / 5
+  - faithfulness ≥ 3.5 / 5 (production scores ~4.0 and the judge moves ±0.1 per run, so a 4.0 floor failed releases equal to production at random; real drops are caught by the relative rule)
 - **Relative to production:**
   - tool accuracy may drop at most 0.05
   - mentions may drop at most 0.10
@@ -70,6 +70,8 @@ system_prompt: |             # {tools} {name} {roles} filled per speaker
   - tokens ≤ 1.3× production
 - **Canary:**
   - 25% of turns
+  - waits 120 s after the canary is live before probing (measured: model rounds are slower in both lanes for 1–2 min after an eval run)
+  - probes: 6 turns into the canary, 4 into stable
   - 0 errors
   - p95 time to first audio ≤ 3 s (the voice SLO)
   - p50 ≤ 1.3× stable over the same window
