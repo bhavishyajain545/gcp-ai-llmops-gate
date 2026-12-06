@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Architecture",
+    "start": 0.3,
+    "end": 35.2
+  },
+  {
+    "title": "The release",
+    "start": 35.63,
+    "end": 49.34
+  },
+  {
+    "title": "Pull request 1",
+    "start": 49.74,
+    "end": 74.04
+  },
+  {
+    "title": "Why it failed",
+    "start": 74.45,
+    "end": 98.7
+  },
+  {
+    "title": "Pull request 2",
+    "start": 99.07,
+    "end": 124.12
+  },
+  {
+    "title": "Canary",
+    "start": 124.54,
+    "end": 160.75
+  },
+  {
+    "title": "A shortcut",
+    "start": 161.35,
+    "end": 184.57
+  },
+  {
+    "title": "Wrap-up",
+    "start": 185.17,
+    "end": 209.69
+  }
+]

@@ -3,7 +3,7 @@ import { ArrowLeft, Check, FlaskConical, GitPullRequest, KeyRound, Moon, Rocket,
 import { useEffect, useState } from "react";
 import { Badge, Code, Spinner } from "./components/ui";
 
-type Row = { metric: string; kind?: string; candidate: number | null; baseline: number | null; rule: string; pass: boolean; note?: string };
+type Row = { metric: string; kind?: string; candidate: number | string | null; baseline: number | string | null; rule: string; pass: boolean; note?: string };
 type Verdict = { pass: boolean; failed: string[]; rows: Row[] };
 type CaseRes = { id: string; rep: number; as: string; ask: string; calls: { tool: string; args: Record<string, unknown>; result: string }[]; answer?: string; error?: string;
   checks: Record<string, boolean>; judge?: { faithful: number; helpful: number; why: string }; rounds_ms: number[]; tokens: number };
@@ -29,7 +29,7 @@ function usePoll<T>(path: string, ms = 3000): T | null {
   }, [path, ms]);
   return d;
 }
-const fmt = (v: number | null | undefined) => (v == null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(v < 10 ? 3 : 1));
+const fmt = (v: number | string | null | undefined) => (v == null ? "—" : typeof v === "string" ? v : Number.isInteger(v) ? String(v) : v.toFixed(v < 10 ? 3 : 1));
 const ago = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
 export default function App() {

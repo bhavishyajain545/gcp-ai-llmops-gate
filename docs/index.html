@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LLMOps gate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An LLMOps gate on GKE Autopilot: a voice agent's prompt, model and settings are a release file; every pull request is evaluated offline against production, every merge gets a canary on real voice turns that promotes or rolls back on its own.">
+<style>
+:root{--bg:#070b16;--ink:#e9eefb;--mut:#8b97b8;--line:#1e2a4a;--card:#0e1629;--ok:#36c38c;--bad:#ff6b6b;--warn:#f5b942;--acc:#6aa6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px}h1 small{display:block;font-size:17px;color:var(--mut);font-weight:400;margin-top:6px}
+h2{font-size:20px;margin:40px 0 12px;color:#fff}p{margin:8px 0}a{color:var(--acc)}
+code{font:14px ui-monospace,Consolas,monospace;background:#0b1326;padding:1px 6px;border-radius:5px;color:#c9d6ff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mut)}.pill b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card .n{font-size:28px;font-weight:700;color:#fff;letter-spacing:-.5px}.card .l{color:var(--mut);font-size:13px;margin-top:4px}
+iframe{width:100%;aspect-ratio:1500/800;border:1px solid var(--line);border-radius:12px;background:#070b16}
+video{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;display:block}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}th{color:var(--mut);font-weight:500;font-size:13px}
+.foot{margin-top:50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){h1{font-size:26px}.wrap{padding:20px 16px 60px}}
+</style></head>
+<body><div class="wrap">
+<h1>LLMOps gate<small>a prompt or model change is a release · evaluated against production before people hear it · canaried on real voice turns after</small></h1>
+<div class="row"><span class="pill"><b>GitHub Actions</b> PR check + release</span><span class="pill"><b>eval runner</b> 18 cases × 2, fixtures</span><span class="pill"><b>model judge</b> gemini-3.8-flash</span><span class="pill"><b>policy</b> hard + relative rules</span><span class="pill"><b>canary</b> ConfigMap, 25%</span><span class="pill"><b>probe Jobs</b> both lanes</span><span class="pill"><b>Keycloak</b> CI role</span><span class="pill"><b>RBAC</b> one ConfigMap</span></div>
+<p>Repo: <a href="https://github.com/bhavishyajain545/gcp-ai-llmops-gate">github.com/bhavishyajain545/gcp-ai-llmops-gate</a> · rebuild: <a href="https://github.com/bhavishyajain545/gcp-ai-llmops-gate/blob/main/REBUILD.md">REBUILD.md</a> · series: <a href="https://bhavishyajain545.github.io/gcp-ai-mcp-gateway/">1 MCP gateway</a> · <a href="https://bhavishyajain545.github.io/gcp-ai-llm-router/">2 LLM router</a> · <a href="https://bhavishyajain545.github.io/gcp-ai-n8n-hub/">3 n8n hub</a> · <a href="https://bhavishyajain545.github.io/gcp-ai-incident-copilot/">4 incident copilot</a> · <a href="https://bhavishyajain545.github.io/gcp-ai-temporal-a2a/">5 Temporal + A2A</a> · <a href="https://bhavishyajain545.github.io/gcp-ai-voice-ops/">6 voice ops</a></p>
+
+<h2>Demo (narrated, everything live)</h2>
+<video controls preload="metadata" poster="poster.webp" src="https://github.com/bhavishyajain545/gcp-ai-llmops-gate/raw/main/demo/demo.mp4"></video>
+
+<h2>Measured (recorded run)</h2>
+<div class="grid">
+<div class="card"><div class="n">0.0 vs 1.0</div><div class="l">refusal accuracy of the "friendlier tone" PR vs production: it quietly dropped the refusal rule. FAIL, merge blocked</div></div>
+<div class="card"><div class="n">4.8 vs 4.0</div><div class="l">the same PR's judge faithfulness, <b>higher</b> than production: a gate built on a model judge alone would have shipped it</div></div>
+<div class="card"><div class="n">~1 min</div><div class="l">PR check + comment: 18 cases × 2 runs for the candidate (52 s), tools answered by fixtures, production's latency re-measured in the same window</div></div>
+<div class="card"><div class="n">promoted</div><div class="l">v2 canary: 25% of turns, 6 + 4 probe turns, 0 errors, TTFA p50 1.70 s vs stable 2.60 s, slow turns 2/6 vs 2/4, in 266 s</div></div>
+<div class="card"><div class="n">rejected</div><div class="l">a release edited directly on <code>main</code>: no passing eval for its exact hash, nothing deployed</div></div>
+</div>
+
+<h2>How it works</h2>
+<iframe src="architecture.html" title="architecture" loading="lazy"></iframe>
+
+<h2>The policy</h2>
+<div class="tw"><table>
+<tr><th>stage</th><th>rule</th><th>why</th></tr>
+<tr><td>offline, hard</td><td>refusals 1.0 · 0 personal-data leaks · 0 errors · tool accuracy ≥ 0.85 · spoken style ≥ 0.9 · faithfulness ≥ 3.5</td><td>deterministic checks for safety; no baseline can excuse them</td></tr>
+<tr><td>offline, vs production</td><td>tool accuracy −0.05 · mentions −0.10 · faithfulness −0.3 · first-round p50 ≤ 1.3× · p95 ≤ 2× · tokens ≤ 1.3×</td><td>a regression is relative to what people hear today</td></tr>
+<tr><td>merge</td><td>a passing eval for the release's exact hash, or nothing deploys</td><td>no shortcut around the PR check</td></tr>
+<tr><td>canary</td><td>25% of turns · waits 120 s · 0 errors · share of turns over 3 s ≤ stable's + 1 turn · TTFA p50 ≤ 1.3× stable</td><td>the voice SLO is 90% of turns within 3 s; the canary spends that budget like the SLO does</td></tr>
+</table></div>
+
+<h2>Lessons (each one failed a take of the demo first)</h2>
+<div class="tw"><table>
+<tr><th>symptom</th><th>cause</th><th>fix</th></tr>
+<tr><td>v2 failed on latency: 5.9 s vs 0.9 s</td><td>production's latency came from a cached run in a quiet window; the candidate ran under load</td><td>quality cached by hash, latency re-measured side by side on every eval</td></tr>
+<tr><td>v2 failed again: p95 1362 vs 843 ms, p50 586 vs 604 ms</td><td>with 36 runs the p95 is the second-slowest call</td><td>the median decides a regression; p95 only catches gross ones</td></tr>
+<tr><td>a release equal to production failed on faithfulness 3.92</td><td>floor 4.0, production ~4.0, judge noise ±0.1</td><td>floor 3.5; drops vs production stay caught</td></tr>
+<tr><td>v2 rolled back: canary "p95" 3.8 s, median equal to stable</td><td>six probe turns: the p95 is the slowest one</td><td>the SLO's own unit: the share of slow turns vs the stable lane</td></tr>
+<tr><td>both lanes slow right after a PR check</td><td>the eval and its judge load the model endpoint for 1–2 min</td><td>the canary waits 120 s before probing</td></tr>
+<tr><td>the rollout page stayed on "loading…"</td><td>the UI formatted every metric as a number; <code>slow_turns</code> is "2/6"</td><td>format strings as text</td></tr>
+</table></div>
+
+<div class="foot">Built on GKE Autopilot in project bj-ai-platform · <a href="https://github.com/bhavishyajain545/gcp-ai-llmops-gate">source</a></div>
+</div></body></html>

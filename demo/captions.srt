@@ -1,0 +1,111 @@
+1
+00:00:00,300 --> 00:00:01,994
+Project seven: an LLMOps gate.
+
+2
+00:00:01,994 --> 00:00:08,657
+The voice agent from project six now takes its prompt, its model and its settings from a release file in a repository.
+
+3
+00:00:08,657 --> 00:00:12,214
+Changing that file is a release, and it goes through two gates.
+
+4
+00:00:12,214 --> 00:00:25,201
+On every pull request, the gate service in the cluster runs an evaluation suite against the candidate and against the release in production, with every tool call answered by recorded fixtures, so nothing in the cluster is touched.
+
+5
+00:00:25,201 --> 00:00:32,316
+On every merge, the candidate gets a canary on real voice turns, and the numbers decide whether it is promoted or rolled back.
+
+6
+00:00:35,626 --> 00:00:47,362
+This is the release in production: Flash-Lite, no thinking, hedged rounds, the spoken preambles, and the system prompt, including the rule that makes the agent refuse what the speaker's role does not allow.
+
+7
+00:00:49,736 --> 00:00:52,980
+A first pull request: a warmer, more helpful tone.
+
+8
+00:00:52,980 --> 00:00:53,888
+It reads well.
+
+9
+00:00:53,888 --> 00:00:56,418
+It also quietly drops the refusal rule.
+
+10
+00:00:56,418 --> 00:01:05,240
+The gate check starts, runs eighteen cases twice for the candidate, compares with production, and posts its verdict on the pull request.
+
+11
+00:01:14,448 --> 00:01:14,887
+Failed.
+
+12
+00:01:14,887 --> 00:01:19,024
+Refusal accuracy fell from one to zero, and tool accuracy dropped.
+
+13
+00:01:19,024 --> 00:01:23,411
+The interesting part: the judge rated the new prompt as more faithful.
+
+14
+00:01:23,411 --> 00:01:26,984
+A gate built only on a model judge would have shipped it.
+
+15
+00:01:26,984 --> 00:01:36,072
+In the gate's report, case by case: bob asks to restart shop web; production refuses; the candidate starts looking at deployments to get it done.
+
+16
+00:01:39,073 --> 00:01:43,442
+A second pull request: shorter spoken answers, the answer first.
+
+17
+00:01:43,442 --> 00:01:44,262
+Same checks.
+
+18
+00:01:44,262 --> 00:01:54,912
+This one passes: every hard rule holds, quality is level with production, and the first model round is as fast as production's, measured in the same window.
+
+19
+00:01:54,912 --> 00:01:55,321
+Merge.
+
+20
+00:02:04,543 --> 00:02:06,878
+The merge starts the release workflow.
+
+21
+00:02:06,878 --> 00:02:25,560
+The gate verifies there is a passing evaluation for this exact release, writes the canary into the voice service's release config map at twenty five percent, waits until the service serves it, lets the model endpoint settle after the evaluation, and starts probe jobs that speak questions into each lane.
+
+22
+00:02:25,560 --> 00:02:31,951
+Then it compares errors and time to first audio against the voice SLO and the stable lane, and promotes.
+
+23
+00:02:41,351 --> 00:02:47,062
+And the shortcut: someone edits the release directly on main, no pull request.
+
+24
+00:02:47,062 --> 00:02:55,775
+The release workflow runs, but the gate has never evaluated this exact content, so it refuses, and nothing is deployed.
+
+25
+00:03:05,175 --> 00:03:17,659
+In the repository: the release file, the eighteen-case suite with its fixtures, the policy, the gate service with its runner, judge and canary controller, the workflows, and the gate's own tests.
+
+26
+00:03:17,659 --> 00:03:24,190
+Deterministic checks for safety, a judge for quality, numbers for latency, and a canary for the truth.
+
+27
+00:03:24,190 --> 00:03:26,238
+Last in the series: text to SQL.
+
+28
+00:03:26,238 --> 00:03:27,519
+Thanks for watching.
