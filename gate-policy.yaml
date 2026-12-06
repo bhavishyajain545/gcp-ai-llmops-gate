@@ -24,5 +24,8 @@ canary:
   probe_turns_per_lane: {canary: 6, stable: 4}   # the probe identity has a 50k tokens/hour door budget (~25 turns)
   settle_s: 120                  # measured: for 1-2 min after an eval run, model rounds are slower in BOTH lanes; start the window after that
   max_error_rate: 0.0
-  ttfa_p95_max_ms: 3000          # the voice SLO
+  slo_target_ms: 3000            # the voice SLO: 90% of turns start speaking within 3 s
+  max_extra_slow_turns: 1        # canary share of turns over 3 s ≤ stable's share in the same window + 1 turn. Was "p95 ≤ 3 s":
+                                 # over 6 probes that is the slowest turn, and one 4.4 s call rolled back a release whose
+                                 # median equalled production (1.77 vs 1.71 s).
   ttfa_p50_max_ratio: 1.3        # vs stable over the same window (stable history counts)

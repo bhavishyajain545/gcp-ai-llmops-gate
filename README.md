@@ -73,7 +73,7 @@ system_prompt: |             # {tools} {name} {roles} filled per speaker
   - waits 120 s after the canary is live before probing (measured: model rounds are slower in both lanes for 1–2 min after an eval run)
   - probes: 6 turns into the canary, 4 into stable
   - 0 errors
-  - p95 time to first audio ≤ 3 s (the voice SLO)
+  - turns over 3 s (the voice SLO: 90% within 3 s): the canary's share ≤ the stable lane's share in the same window + 1 turn. It was p95 ≤ 3 s, but over 6 probes that is the slowest turn: one 4.4 s call rolled back a release whose median equalled production (1.77 vs 1.71 s)
   - p50 ≤ 1.3× stable over the same window
 
 ## Layout

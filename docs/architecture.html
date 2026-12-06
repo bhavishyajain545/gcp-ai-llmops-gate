@@ -57,7 +57,7 @@ svg{width:100%;height:auto;display:block}
     <text x="856" y="236" class="sm">/api/releases: turns, errors, TTFA p50 / p95, tokens per release since a turn id (role llmops-gate)</text>
     <text x="856" y="262" class="mono">alice · bob · the probe → STT → agent(release) → TTS</text></g>
   <g id="probe"><rect x="840" y="298" width="300" height="80" rx="12" class="st"/><text x="856" y="322" class="lbl">probe Jobs</text><text x="856" y="342" class="sm">--release canary ×4, stable ×2</text><text x="856" y="360" class="mono">service-account-voice-probe</text></g>
-  <g id="slo"><rect x="1160" y="298" width="300" height="80" rx="12" class="st"/><text x="1176" y="322" class="lbl">canary rules</text><text x="1176" y="342" class="sm">0 errors · p95 TTFA ≤ 3 s (SLO)</text><text x="1176" y="360" class="sm">p50 ≤ 1.3 × stable</text></g>
+  <g id="slo"><rect x="1160" y="298" width="300" height="80" rx="12" class="st"/><text x="1176" y="322" class="lbl">canary rules</text><text x="1176" y="342" class="sm">0 errors · turns over 3 s ≤ stable + 1</text><text x="1176" y="360" class="sm">p50 ≤ 1.3 × stable</text></g>
   <rect x="840" y="392" width="620" height="72" rx="12" class="box"/><text x="856" y="416" class="lbl">what a judge alone would have shipped</text>
   <text x="856" y="436" class="sm">"friendlier tone" scored HIGHER faithfulness (4.9 vs 4.2) and refused nothing: refusal accuracy 0.0</text>
   <text x="856" y="454" class="mono">deterministic checks for safety, a judge for quality, numbers for latency</text>
@@ -74,7 +74,7 @@ svg{width:100%;height:auto;display:block}
 <div id="log"></div></div>
 <div class="wm">bhavishyajain545 · gcp-ai-llmops-gate</div>
 <script>
-const MEAS = window.MEASURED || ["offline: 18 cases × 2 runs vs production in ~1.5-2 min, fixtures only, judge gemini-3.8-flash","PR 'friendlier tone': FAIL · refusal accuracy 0.0 (production 1.0), tool accuracy 0.85 · faithfulness 4.9","PR 'v2 shorter answers': PASS · first-round p95 720 ms vs 788 ms","canary: 25% of turns, probes in both lanes, p95 TTFA within the 3 s SLO → promoted","direct push without an eval: rejected, nothing deployed"];
+const MEAS = window.MEASURED || ["offline: 18 cases × 2 runs vs production in ~1.5-2 min, fixtures only, judge gemini-3.8-flash","PR 'friendlier tone': FAIL · refusal accuracy 0.0 (production 1.0), tool accuracy 0.85 · faithfulness 4.9","PR 'v2 shorter answers': PASS · first-round p50 591 ms vs 608 ms (same window)","canary: 25% of turns, probes in both lanes, slow turns within the SLO budget → promoted","direct push without an eval: rejected, nothing deployed"];
 MEAS.forEach((t,i)=>{const el=document.getElementById('m'+(i+1)); if(el) el.textContent=t;});
 const log=document.getElementById('log'); function say(c,t){const d=document.createElement('div'); d.className=c; d.textContent=t; log.appendChild(d); while(log.children.length>5) log.removeChild(log.firstChild);}
 const IDS=['file','pr','merge','runner','checks','base','verdict','ctl','egress','cm','voice','probe','slo'];
@@ -95,7 +95,7 @@ async function canary(){
  clr(); color('#b68cff'); st('merge','on'); say('vio','merge     release.yml → POST /api/rollouts (passing eval for this hash: yes)'); await move(W.merge,W.ctl,800); st('ctl','vio');
  await move(W.ctl,W.cm,1000); st('cm','warn'); say('warn','canary    ConfigMap: stable v1 + canary v2 @ 25%'); await move(W.cm,W.voice,500); st('voice','warn');
  await move(W.ctl,W.probe,700); st('probe','on'); say('acc','probes    4 turns into the canary, 2 into stable'); await move(W.probe,W.voice,600); await move(W.voice,W.ctl,900);
- st('slo','ok'); say('ok','analysis  canary 0 errors · p95 TTFA within 3 s · p50 ≤ 1.3 × stable'); await move(W.ctl,W.cm,900); st('cm','ok'); st('voice','ok'); st('ctl','ok');
+ st('slo','ok'); say('ok','analysis  canary 0 errors · slow turns within budget · p50 ≤ 1.3 × stable'); await move(W.ctl,W.cm,900); st('cm','ok'); st('voice','ok'); st('ctl','ok');
  say('ok','promoted  v2 is stable for 100% of turns'); await sleep(1200); }
 async function reject(){ clr(); color('#ff6b6b'); st('merge','on'); say('bad','push      release edited directly on main, no PR'); await move(W.merge,W.ctl,800); st('ctl','bad'); st('merge','bad');
  say('bad','rejected  no passing eval for this exact release: nothing deployed'); await sleep(1500); }

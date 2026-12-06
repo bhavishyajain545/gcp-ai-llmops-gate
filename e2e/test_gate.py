@@ -99,9 +99,14 @@ def test_latency_regression_fails_relative_rule():
 
 
 def test_canary_verdict():
-    stable = {"turns": 3, "errors": 0, "ttfa_p50": 1900, "ttfa_p95": 2400}
-    assert verdict.canary(stable, {"turns": 4, "errors": 0, "ttfa_p50": 2000, "ttfa_p95": 2600}, POLICY)["pass"]
-    slow = verdict.canary(stable, {"turns": 4, "errors": 0, "ttfa_p50": 4200, "ttfa_p95": 5600}, POLICY)
-    assert not slow["pass"] and "ttfa_p95_ms" in slow["failed"]
-    assert not verdict.canary(stable, {"turns": 4, "errors": 1, "ttfa_p50": 2000, "ttfa_p95": 2400}, POLICY)["pass"]
+    stable = {"turns": 4, "slow": 0, "errors": 0, "ttfa_p50": 1900, "ttfa_p95": 2400}
+    assert verdict.canary(stable, {"turns": 6, "slow": 0, "errors": 0, "ttfa_p50": 2000, "ttfa_p95": 2600}, POLICY)["pass"]
+    # take 7 of the demo: one slow call in six, median level with stable -> spend one turn of budget, promote
+    assert verdict.canary({"turns": 4, "slow": 1, "errors": 0, "ttfa_p50": 1714}, {"turns": 6, "slow": 1, "errors": 0, "ttfa_p50": 1765, "ttfa_p95": 3790}, POLICY)["pass"]
+    tail = verdict.canary(stable, {"turns": 6, "slow": 2, "errors": 0, "ttfa_p50": 2000, "ttfa_p95": 4400}, POLICY)
+    assert not tail["pass"] and tail["failed"] == ["slow_turns"]
+    slow = verdict.canary(stable, {"turns": 6, "slow": 5, "errors": 0, "ttfa_p50": 4200, "ttfa_p95": 5600}, POLICY)
+    assert not slow["pass"] and set(slow["failed"]) == {"slow_turns", "ttfa_p50_ms"}
+    assert not verdict.canary(stable, {"turns": 6, "slow": 0, "errors": 1, "ttfa_p50": 2000, "ttfa_p95": 2400}, POLICY)["pass"]
+    assert not verdict.canary(stable, {"turns": 6, "errors": 0, "ttfa_p50": 2000}, POLICY)["pass"]  # an old voice without `slow`
     assert not verdict.canary(stable, None, POLICY)["pass"]

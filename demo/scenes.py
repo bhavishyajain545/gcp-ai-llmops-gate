@@ -271,8 +271,10 @@ async def main() -> None:
     d = ro.get("d") or {}
     if d:
         rows = {x["metric"]: x for x in (d.get("verdict") or {}).get("rows", [])}
-        p95 = rows.get("ttfa_p95_ms", {}).get("candidate")
-        measured["canary"] = f"canary {d['status']}: 25% of turns + probes in both lanes · canary p95 TTFA {round(p95) if p95 else '—'} ms (SLO 3000) · {ro.get('s')} s"
+        sl, p50 = rows.get("slow_turns", {}), rows.get("ttfa_p50_ms", {})
+        c50, s50 = p50.get("candidate"), p50.get("baseline")
+        measured["canary"] = (f"canary {d['status']}: 25% of turns + probes in both lanes · turns over 3 s {sl.get('candidate')} (stable {sl.get('baseline')})"
+                              f" · TTFA p50 {round(c50) if c50 else '—'} vs {round(s50) if s50 else '—'} ms · {ro.get('s')} s")
 
     # 7 direct push → rejected
     rj: dict = {}
