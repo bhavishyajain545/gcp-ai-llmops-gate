@@ -207,14 +207,26 @@ async def run_eval(eid: int, rel: dict, suite: dict, policy: dict) -> None:
             if done % 5 == 0 or done == total:
                 await db.update("evals", eid, progress=f"{done}/{total} runs")
 
+        # Quality metrics of production come from the cached baseline, but latency only compares within one time window:
+        # production's model rounds are re-measured now, side by side with the candidate (same load, no judge).
+        stable = (await production())["stable"]
         r = Runner(suite, rel, repeats=REPEATS)
+        lat = Runner(suite, stable, repeats=REPEATS, judge=False) if (stable and base) else None
         try:
-            res = await r.run(prog)
+            if lat:
+                res, lat_res = await asyncio.gather(r.run(prog), lat.run())
+                lm = lat_res["metrics"]
+                base = {**base, **{k: lm[k] for k in ("first_round_p50_ms", "first_round_p95_ms", "model_time_p95_ms")}, "latency_window": "same"}
+            else:
+                res = await r.run(prog)
         finally:
             await r.close()
+            if lat:
+                await lat.close()
         v = verdict.offline(res["metrics"], base, policy)
         md = verdict.markdown(f"LLMOps gate · {rel['id']} vs production", v, f"{PUBLIC_URL}/evals/{eid}")
-        md += f"\n\n{len(suite['cases'])} cases × {REPEATS} runs, fixtures only (no cluster writes), judge {suite.get('judge_model')}, {round(time.time() - t0)} s"
+        md += f"\n\n{len(suite['cases'])} cases × {REPEATS} runs, fixtures only (no cluster writes), judge {suite.get('judge_model')}, {round(time.time() - t0)} s" + \
+              ("; production latency re-measured in the same window" if base and base.get("latency_window") == "same" else "")
         await db.update("evals", eid, status="done", finished="now()", progress=None, baseline_eval=bid, metrics=res["metrics"], result=res,
                         verdict=v, markdown=md)
     except Exception as exc:

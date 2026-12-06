@@ -36,8 +36,8 @@ def _model_id(m: str) -> str:
 
 
 class Runner:
-    def __init__(self, suite: dict, release: dict, repeats: int = 2, concurrency: int = 4):
-        self.suite, self.rel, self.repeats = suite, release, repeats
+    def __init__(self, suite: dict, release: dict, repeats: int = 2, concurrency: int = 4, judge: bool = True):
+        self.suite, self.rel, self.repeats, self.use_judge = suite, release, repeats, judge
         self.sem = asyncio.Semaphore(concurrency)
         self.http = httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10))
 
@@ -108,7 +108,7 @@ class Runner:
                 out["error"] = str(exc)[:300]
                 out.setdefault("answer", "")
             out["checks"] = self.check(case, out)
-            if out.get("answer") and not out.get("error"):
+            if self.use_judge and out.get("answer") and not out.get("error"):
                 out["judge"] = await self.judge(case, out)
         return out
 

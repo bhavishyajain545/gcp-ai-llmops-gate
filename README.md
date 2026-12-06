@@ -66,7 +66,7 @@ system_prompt: |             # {tools} {name} {roles} filled per speaker
   - tool accuracy may drop at most 0.05
   - mentions may drop at most 0.10
   - faithfulness may drop at most 0.3
-  - first-round p95 ≤ 1.3× production
+  - first-round p95 ≤ 1.3× production (production's quality scores are cached by hash, but its latency is re-measured side by side with the candidate on every run: a cached 906 ms baseline against a candidate measured under load once failed a release with 5.9 s)
   - tokens ≤ 1.3× production
 - **Canary:**
   - 25% of turns
