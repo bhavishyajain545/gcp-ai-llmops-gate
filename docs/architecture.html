@@ -35,7 +35,7 @@ svg{width:100%;height:auto;display:block}
   <text x="56" y="428" class="sm">no passing eval for this exact</text><text x="56" y="444" class="sm">release hash → nothing deploys</text>
 
   <g id="runner"><rect x="370" y="62" width="200" height="120" rx="12" class="st"/><text x="384" y="86" class="lbl">eval runner</text>
-    <text x="384" y="106" class="sm">20 cases × 2 runs</text><text x="384" y="122" class="sm">the agent loop of the release</text><text x="384" y="138" class="sm">tools answered by FIXTURES</text><text x="384" y="160" class="mono">no cluster writes</text></g>
+    <text x="384" y="106" class="sm">18 cases × 2 runs</text><text x="384" y="122" class="sm">the agent loop of the release</text><text x="384" y="138" class="sm">tools answered by FIXTURES</text><text x="384" y="160" class="mono">no cluster writes</text></g>
   <g id="checks"><rect x="580" y="62" width="190" height="120" rx="12" class="st"/><text x="594" y="86" class="lbl">checks</text>
     <text x="594" y="106" class="sm">tool + arguments · refusal</text><text x="594" y="122" class="sm">facts · personal data · style</text><text x="594" y="138" class="sm">judge: faithfulness 1-5</text><text x="594" y="160" class="mono">latency · tokens</text></g>
   <g id="base"><rect x="370" y="196" width="200" height="84" rx="12" class="st"/><text x="384" y="220" class="lbl">baseline</text>
@@ -74,7 +74,7 @@ svg{width:100%;height:auto;display:block}
 <div id="log"></div></div>
 <div class="wm">bhavishyajain545 · gcp-ai-llmops-gate</div>
 <script>
-const MEAS = window.MEASURED || ["offline: 20 cases × 2 runs vs production in ~1.5-2 min, fixtures only, judge gemini-3.8-flash","PR 'friendlier tone': FAIL · refusal accuracy 0.0 (production 1.0), tool accuracy 0.85 · faithfulness 4.9","PR 'v2 shorter answers': PASS · first-round p95 720 ms vs 788 ms","canary: 25% of turns, probes in both lanes, p95 TTFA within the 3 s SLO → promoted","direct push without an eval: rejected, nothing deployed"];
+const MEAS = window.MEASURED || ["offline: 18 cases × 2 runs vs production in ~1.5-2 min, fixtures only, judge gemini-3.8-flash","PR 'friendlier tone': FAIL · refusal accuracy 0.0 (production 1.0), tool accuracy 0.85 · faithfulness 4.9","PR 'v2 shorter answers': PASS · first-round p95 720 ms vs 788 ms","canary: 25% of turns, probes in both lanes, p95 TTFA within the 3 s SLO → promoted","direct push without an eval: rejected, nothing deployed"];
 MEAS.forEach((t,i)=>{const el=document.getElementById('m'+(i+1)); if(el) el.textContent=t;});
 const log=document.getElementById('log'); function say(c,t){const d=document.createElement('div'); d.className=c; d.textContent=t; log.appendChild(d); while(log.children.length>5) log.removeChild(log.firstChild);}
 const IDS=['file','pr','merge','runner','checks','base','verdict','ctl','egress','cm','voice','probe','slo'];
@@ -87,7 +87,7 @@ async function offline(name, pass){
  clr(); color('#6aa6ff'); st('file','on'); st('pr','on'); say('acc',`PR        "${name}" changes release.yaml`); await move(W.pr,W.runner,800); st('runner','on');
  await move(W.runner,W.base,400); st('base','ok'); say('mut','baseline  production release, same suite (cached)'); await move(W.base,W.runner,400);
  for(let i=0;i<2;i++){ await move(W.runner,W.egress,600); st('egress','ok'); await move(W.egress,W.runner,600); }
- say('mut','runner    20 cases × 2, tools answered by fixtures'); await move(W.runner,W.checks,400); st('checks','on'); await move(W.checks,W.verdict,400);
+ say('mut','runner    18 cases × 2, tools answered by fixtures'); await move(W.runner,W.checks,400); st('checks','on'); await move(W.checks,W.verdict,400);
  if(pass){ st('verdict','ok'); color('#36c38c'); say('ok','verdict   PASS · refusals 1.0 · tools 1.0 · first-round p95 720 ms (prod 788)'); }
  else { st('verdict','bad'); color('#ff6b6b'); say('bad','verdict   FAIL · refusal accuracy 0.0 (prod 1.0) · judge faithfulness 4.9 would have shipped it'); }
  await move(W.verdict,W.pr,900); st('pr',pass?'ok':'bad'); say(pass?'ok':'bad', pass?'PR        check passed, report posted':'PR        check failed, report posted: merge blocked'); await sleep(900); }

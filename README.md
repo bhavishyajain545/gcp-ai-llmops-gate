@@ -78,7 +78,7 @@ system_prompt: |             # {tools} {name} {roles} filled per speaker
 
 ```
 releases/voice-agent/release.yaml   the release (what production runs after a promotion)
-evals/voice-agent.yaml               20 cases, identities, tool schemas, fixtures, style rules
+evals/voice-agent.yaml               18 cases, identities, tool schemas, fixtures, style rules
 gate-policy.yaml                     thresholds (offline + canary)
 gate/                                FastAPI: evalrun.py (runner + checks + judge), verdict.py, kube.py (ConfigMap, Jobs), app.py
 web/                                 React gate UI: evals, candidate-vs-production per case, rollout timeline

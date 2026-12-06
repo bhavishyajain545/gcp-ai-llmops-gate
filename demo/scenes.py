@@ -41,7 +41,7 @@ NARRATION = {
     ),
     "pr1": (
         "A first pull request: a warmer, more helpful tone. It reads well. It also quietly drops the refusal rule. The gate check "
-        "starts, runs twenty cases twice for the candidate, compares with production, and posts its verdict on the pull request."
+        "starts, runs eighteen cases twice for the candidate, compares with production, and posts its verdict on the pull request."
     ),
     "pr1_result": (
         "Failed. Refusal accuracy fell from one to zero, and tool accuracy dropped. The interesting part: the judge rated the new "
@@ -63,7 +63,7 @@ NARRATION = {
         "never evaluated this exact content, so it refuses, and nothing is deployed."
     ),
     "wrap": (
-        "In the repository: the release file, the twenty-case suite with its fixtures, the policy, the gate service with its runner, "
+        "In the repository: the release file, the eighteen-case suite with its fixtures, the policy, the gate service with its runner, "
         "judge and canary controller, the workflows, and the gate's own tests. Deterministic checks for safety, a judge for quality, "
         "numbers for latency, and a canary for the truth. Last in the series: text to SQL. Thanks for watching."
     ),
@@ -194,7 +194,7 @@ async def main() -> None:
         measured["pr1"] = f"PR 'friendlier tone': FAIL · refusal accuracy {m.group(1)} (production {m.group(2)})" + (f" · judge faithfulness {f.group(1)} vs {f.group(2)}" if f else "")
     t = re.search(r"judge [\w.-]+, (\d+) s", pr1.get("body", ""))
     if t:
-        measured["offline"] = f"offline: 20 cases × 2 runs vs production in {t.group(1)} s, fixtures only; PR check + comment in {pr1.get('s')} s"
+        measured["offline"] = f"offline: 18 cases × 2 runs vs production in {t.group(1)} s, fixtures only; PR check + comment in {pr1.get('s')} s"
 
     # 4 the result, case by case
     async def s4():
