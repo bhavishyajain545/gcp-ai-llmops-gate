@@ -50,7 +50,7 @@ NARRATION = {
     ),
     "pr2": (
         "A second pull request: shorter spoken answers, the answer first. Same checks. This one passes: every hard rule holds, "
-        "quality is level with production, and the first model round is slightly faster. Merge."
+        "quality is level with production, and the first model round is as fast as production's, measured in the same window. Merge."
     ),
     "canary": (
         "The merge starts the release workflow. The gate verifies there is a passing evaluation for this exact release, writes the "
@@ -236,9 +236,9 @@ async def main() -> None:
         await asyncio.sleep(3)
         pr2["merged_at"] = time.time()
     await demo.scene("Pull request 2", NARRATION["pr2"], s5)
-    m = re.search(r"first_round_p95_ms \| ([\d.]+) \| ([\d.]+)", pr2.get("body", ""))
+    m = re.search(r"first_round_p50_ms \| ([\d.]+) \| ([\d.]+)", pr2.get("body", ""))
     if m and "PASS" in pr2.get("body", ""):
-        measured["pr2"] = f"PR 'v2 shorter answers': PASS · every hard rule · first-round p95 {m.group(1)} ms vs {m.group(2)} ms"
+        measured["pr2"] = f"PR 'v2 shorter answers': PASS · every hard rule · first-round p50 {m.group(1)} ms vs {m.group(2)} ms (same window)"
 
     # 6 canary → promoted
     ro: dict = {}

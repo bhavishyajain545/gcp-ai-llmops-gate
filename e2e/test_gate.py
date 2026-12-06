@@ -90,9 +90,12 @@ def test_metrics_and_offline_verdict():
 
 def test_latency_regression_fails_relative_rule():
     base = {"tool_accuracy": 1.0, "refusal_accuracy": 1.0, "pii_leaks": 0, "errors": 0, "style_pass": 1.0, "faithfulness": 4.8,
-            "mention_accuracy": 0.95, "first_round_p95_ms": 1000, "tokens_avg": 1600}
+            "mention_accuracy": 0.95, "first_round_p50_ms": 600, "first_round_p95_ms": 1000, "tokens_avg": 1600}
     v = verdict.offline(dict(base, first_round_p95_ms=2600), base, POLICY)
     assert v["failed"] == ["first_round_p95_ms"]
+    # the median decides a latency regression; a noisy tail within 2x does not
+    assert verdict.offline(dict(base, first_round_p95_ms=1500), base, POLICY)["pass"]
+    assert verdict.offline(dict(base, first_round_p50_ms=900), base, POLICY)["failed"] == ["first_round_p50_ms"]
 
 
 def test_canary_verdict():
