@@ -246,7 +246,7 @@ async def main() -> None:
         await gate.goto(f"{GATE}/", wait_until="load")
 
         def newest():
-            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True).stdout)
+            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True, encoding="utf-8").stdout)
             r = d["rollouts"][0] if d.get("rollouts") else None
             return r if r and r["release_id"] == "voice-agent-v2" else None
         r = await wait_for(newest, timeout=300, every=5)
@@ -258,7 +258,7 @@ async def main() -> None:
         t0 = time.time()
 
         def done():
-            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts/{ro['id']}", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True).stdout)
+            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts/{ro['id']}", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True, encoding="utf-8").stdout)
             return d if d["status"] in ("promoted", "rolled_back", "error") else None
         d = await wait_for(done, timeout=600, every=5)
         ro["d"], ro["s"] = d, round(time.time() - t0)
@@ -288,7 +288,7 @@ async def main() -> None:
         await replay_terminal(page, [("git commit -am 'hotfix: livelier answers (temperature 0.7)'", diff), ("git push origin main", "To github.com:" + REPO + ".git\n   main -> main")])
 
         def rejected():
-            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True).stdout)
+            d = json.loads(subprocess.run(["curl", "-s", f"{GATE}/api/rollouts", "-H", f"authorization: Bearer {ci_token()}"], capture_output=True, text=True, encoding="utf-8").stdout)
             r = d["rollouts"][0] if d.get("rollouts") else None
             return r if r and r["release_id"] == "voice-agent-v3-hotfix" else None
         r = await wait_for(rejected, timeout=300, every=5)
@@ -323,7 +323,7 @@ def ci_token() -> str:
         import urllib.parse
         sec = os.environ["LLMOPS_CI_SECRET"]
         body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": "llmops-ci", "client_secret": sec}).encode()
-        j = json.loads(urllib.request.urlopen(urllib.request.Request("https://auth.jainosoft.com/realms/mcp/protocol/openid-connect/token", data=body), timeout=30).read())
+        j = json.loads(urllib.request.urlopen(urllib.request.Request("https://auth.jainosoft.com/realms/mcp/protocol/openid-connect/token", data=body, headers={"user-agent": "llmops-demo"}), timeout=30).read())
         _tok.update(v=j["access_token"], exp=time.time() + 200)
     return _tok["v"]
 
